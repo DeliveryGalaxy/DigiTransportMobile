@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:io';
 
 import 'package:geolocator/geolocator.dart';
 
@@ -13,7 +12,7 @@ class VehicleLocationReporter {
   bool _sending = false;
 
   void start() {
-    if (Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (const bool.fromEnvironment('FLUTTER_TEST')) return;
     report();
     _timer ??= Timer.periodic(interval, (_) => report());
   }
@@ -24,7 +23,7 @@ class VehicleLocationReporter {
   }
 
   Future<void> report() async {
-    if (_sending || Platform.environment.containsKey('FLUTTER_TEST')) return;
+    if (_sending || const bool.fromEnvironment('FLUTTER_TEST')) return;
     _sending = true;
     try {
       final enabled = await Geolocator.isLocationServiceEnabled();

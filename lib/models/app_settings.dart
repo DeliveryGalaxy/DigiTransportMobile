@@ -1,4 +1,11 @@
-const digiApiBaseUrl = 'https://i-deliver3.gr/digitransport/api/prod';
+import 'package:flutter/foundation.dart' show kIsWeb;
+
+// Native apps keep calling the public i-deliver3 URL.
+// The web build on mobapp.digitransport.gr must stay on the same origin,
+// otherwise the browser blocks the request with CORS.
+const digiApiBaseUrl = kIsWeb
+    ? String.fromEnvironment('DIGI_API_BASE_URL', defaultValue: '/api')
+    : 'https://i-deliver3.gr/digitransport/api/prod';
 
 enum AadeEnvironment {
   development('https://mydataapidev.aade.gr'),
