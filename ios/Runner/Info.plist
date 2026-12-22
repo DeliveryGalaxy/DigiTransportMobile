@@ -10,6 +10,8 @@
 	<string>DigiTransport</string>
 	<key>NSCameraUsageDescription</key>
 	<string>Η εφαρμογή χρειάζεται την κάμερα για σάρωση QR.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>Η εφαρμογή στέλνει τη θέση της συσκευής για να φαίνεται το όχημα στον χάρτη.</string>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

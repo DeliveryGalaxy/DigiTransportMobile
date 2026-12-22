@@ -146,6 +146,18 @@ class DigiApi {
     await _send('DELETE', '/scans/$id');
   }
 
+  Future<void> reportLocation({
+    required double latitude,
+    required double longitude,
+    double? accuracy,
+  }) async {
+    await _send('POST', '/location', body: {
+      'latitude': latitude,
+      'longitude': longitude,
+      'accuracy': accuracy,
+    });
+  }
+
   Future<ScanRecord> registerTransfer({
     required String id,
     required String vehicleNumber,

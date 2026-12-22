@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../models/app_settings.dart';
+import '../services/location_reporter.dart';
 import '../theme/app_theme.dart';
 import 'home_screen.dart';
 import 'qr_action_modal.dart';
@@ -15,9 +16,31 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell> with WidgetsBindingObserver {
   int _index = 0;
   int _homeRevision = 0;
+  final VehicleLocationReporter _locations = VehicleLocationReporter();
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    _locations.start();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _locations.stop();
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _locations.report();
+    }
+  }
 
   Future<void> _openQrModal() async {
     await Navigator.of(context, rootNavigator: true).push(
