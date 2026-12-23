@@ -87,11 +87,23 @@ class _HomeScreenState extends State<HomeScreen> {
       context: context,
       record: record,
       api: api,
-      onChanged: _load,
+      onChanged: _applyScanUpdate,
     );
     if (mounted) {
       await _load();
     }
+  }
+
+  void _applyScanUpdate(ScanRecord updated) {
+    if (!mounted) {
+      return;
+    }
+    setState(() {
+      _records = [
+        for (final record in _records)
+          if (record.id == updated.id) updated else record,
+      ];
+    });
   }
 
   @override

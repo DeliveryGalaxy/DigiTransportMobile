@@ -7,6 +7,7 @@ class FakeDigiApi extends DigiApi {
     List<ScanRecord>? scans,
     this.openResult,
     this.refreshed,
+    this.afterAction,
     this.company,
   }) : scans = [...?scans],
        super(baseUrl: 'http://test.local', token: 'token', companyAfm: '123456789');
@@ -14,6 +15,7 @@ class FakeDigiApi extends DigiApi {
   List<ScanRecord> scans;
   OpenScanResult? openResult;
   ScanRecord? refreshed;
+  ScanRecord? afterAction;
   CompanyDetails? company;
   NextStatusesBy? nextStatuses;
   String? lastTransferVehicle;
@@ -66,7 +68,7 @@ class FakeDigiApi extends DigiApi {
     lastChangeStatusVehicle = vehicleNumber;
     lastPackagingQuantity = packagingQuantity;
     lastPackagingTitle = otherPackagingTypeTitle;
-    return refreshed ?? scans.firstWhere((scan) => scan.id == id);
+    return _storeUpdated(id);
   }
 
   @override
@@ -85,6 +87,26 @@ class FakeDigiApi extends DigiApi {
     String? trailerNumber,
   }) async {
     lastTransferVehicle = vehicleNumber;
-    return refreshed ?? scans.firstWhere((scan) => scan.id == id);
+    return _storeUpdated(id);
+  }
+
+  @override
+  Future<ScanRecord> confirmOutcome({
+    required String id,
+    required String outcome,
+    int? packagingType,
+    int? packagingQuantity,
+    String? otherPackagingTypeTitle,
+  }) async {
+    return _storeUpdated(id);
+  }
+
+  ScanRecord _storeUpdated(String id) {
+    final updated = afterAction ?? refreshed ?? scans.firstWhere((scan) => scan.id == id);
+    scans = [
+      for (final scan in scans)
+        if (scan.id == id) updated else scan,
+    ];
+    return updated;
   }
 }

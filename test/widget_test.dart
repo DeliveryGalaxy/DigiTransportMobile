@@ -460,6 +460,48 @@ void main() {
     expect(find.text('Μεταφόρτωση'), findsOneWidget);
   });
 
+  testWidgets('home card updates to the known status after an action', (
+    tester,
+  ) async {
+    final scan = sampleScan(
+      id: '1',
+      action: QrFlowAction.receive,
+      status: DeliveryStatus.inTransit,
+      invoiceMark: '111',
+    );
+    final completed = scan.copyWith(status: DeliveryStatus.completed);
+    final api = FakeDigiApi(
+      scans: [scan],
+      refreshed: scan,
+      afterAction: completed,
+    )..nextStatuses = const NextStatusesBy(
+        dgtransport: [
+          ScanAction(id: 'receiveAtHeadquarters', label: 'Παραλαβή στην έδρα'),
+        ],
+      );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(body: HomeScreen(api: api)),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Σε διακίνηση'), findsOneWidget);
+
+    await tester.tap(find.text('Σε διακίνηση'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Παραλαβή στην έδρα'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('OK'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Ολοκληρώθηκε'), findsOneWidget);
+    expect(find.text('Σε διακίνηση'), findsNothing);
+    expect(api.lastChangeStatusAction, 'receiveAtHeadquarters');
+  });
+
   testWidgets('scan detail shows DigiTransport steps before AADE options', (
     tester,
   ) async {

@@ -33,7 +33,7 @@ class ScanDetailPage extends StatefulWidget {
 
   final ScanRecord record;
   final DigiApi api;
-  final VoidCallback? onChanged;
+  final ValueChanged<ScanRecord>? onChanged;
 
   @override
   State<ScanDetailPage> createState() => _ScanDetailPageState();
@@ -72,7 +72,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
         _nextStatuses = next;
         _loadingStatus = false;
       });
-      widget.onChanged?.call();
+      widget.onChanged?.call(updated);
     } on DigiApiException {
       if (!mounted) return;
       setState(() => _loadingStatus = false);
@@ -448,9 +448,9 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     }
   }
 
-  void _apply(ScanRecord _, String message) {
+  void _apply(ScanRecord updated, String message) {
     if (!mounted) return;
-    widget.onChanged?.call();
+    widget.onChanged?.call(updated);
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
       ..showSnackBar(SnackBar(content: Text(message)));
@@ -754,7 +754,7 @@ Future<void> showScanRecordSheet({
   required BuildContext context,
   required ScanRecord record,
   required DigiApi api,
-  VoidCallback? onChanged,
+  ValueChanged<ScanRecord>? onChanged,
 }) {
   return Navigator.of(context).push<void>(
     MaterialPageRoute(
