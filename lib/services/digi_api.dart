@@ -149,6 +149,7 @@ class DigiApi {
     int? packagingType,
     int? packagingQuantity,
     String? otherPackagingTypeTitle,
+    String? vehicleNumber,
     bool startTransfer = false,
   }) async {
     final body = await _send('POST', '/scans/$id/changeStatus', body: {
@@ -156,6 +157,7 @@ class DigiApi {
       'packagingType': packagingType,
       'packagingQuantity': packagingQuantity,
       'otherPackagingTypeTitle': otherPackagingTypeTitle,
+      'vehicleNumber': vehicleNumber,
       'startTransfer': startTransfer,
     });
     return _scanFromSubmit(body);

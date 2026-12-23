@@ -18,6 +18,9 @@ class FakeDigiApi extends DigiApi {
   NextStatusesBy? nextStatuses;
   String? lastTransferVehicle;
   String? lastChangeStatusAction;
+  String? lastChangeStatusVehicle;
+  int? lastPackagingQuantity;
+  String? lastPackagingTitle;
 
   @override
   Future<CompanyDetails> lookupCompany(String afm) async {
@@ -56,9 +59,13 @@ class FakeDigiApi extends DigiApi {
     int? packagingType,
     int? packagingQuantity,
     String? otherPackagingTypeTitle,
+    String? vehicleNumber,
     bool startTransfer = false,
   }) async {
     lastChangeStatusAction = action;
+    lastChangeStatusVehicle = vehicleNumber;
+    lastPackagingQuantity = packagingQuantity;
+    lastPackagingTitle = otherPackagingTypeTitle;
     return refreshed ?? scans.firstWhere((scan) => scan.id == id);
   }
 

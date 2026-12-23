@@ -12,10 +12,15 @@ import 'change_vehicle_dialog.dart';
 enum _PlateChoice { change, ok }
 
 class _PartialDelivery {
-  const _PartialDelivery({required this.quantity, required this.title});
+  const _PartialDelivery({
+    required this.quantity,
+    required this.title,
+    this.vehicleNumber = '',
+  });
 
   final int? quantity;
   final String title;
+  final String vehicleNumber;
 }
 
 class ScanDetailPage extends StatefulWidget {
@@ -97,8 +102,14 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
         if (await _confirm('Να δηλωθεί παραλαβή στην έδρα;')) {
           await _submitChangeStatus(action.id);
         }
+      case 'deliverAtHeadquarters':
+        if (await _confirm('Να δηλωθεί παράδοση στην έδρα μου;')) {
+          await _submitChangeStatus(action.id);
+        }
       case 'receiveFromSupplier':
         await _receiveFromSupplier();
+      case 'deliverAtCustomerHeadquarters':
+        await _deliverAtCustomerHeadquarters();
       case 'registerTransfer':
         await _transfer(action.label);
       case 'outcomeFull':
@@ -117,18 +128,91 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   }
 
   Future<void> _receiveFromSupplier() async {
-    final quantityController = TextEditingController();
-    final titleController = TextEditingController();
+    final result = await _askPackagingDetails(title: 'Παραλαβή από προμηθευτή');
+    if (result == null || !mounted) return;
+    if (result.quantity == null || result.quantity! <= 0) {
+      _showMessage('Συμπλήρωσε πλήθος συσκευασιών.');
+      return;
+    }
+    if (result.title.isEmpty) {
+      _showMessage('Συμπλήρωσε είδος συσκευασίας.');
+      return;
+    }
+    final startTransfer = await _confirm('Να γίνει και έναρξη διακίνησης με το όχημά σου;');
+    await _submitChangeStatus(
+      'receiveFromSupplier',
+      packagingType: _packagingTypeFor(result.title),
+      packagingQuantity: result.quantity,
+      otherPackagingTypeTitle: result.title,
+      startTransfer: startTransfer,
+    );
+  }
+
+  Future<void> _deliverAtCustomerHeadquarters() async {
+    final result = await _askPackagingDetails(
+      title: 'Παράδοση στην έδρα πελάτη',
+      askVehicle: true,
+    );
+    if (result == null || !mounted) return;
+    if (result.vehicleNumber.isEmpty) {
+      _showMessage('Συμπλήρωσε αριθμό κυκλοφορίας.');
+      return;
+    }
+    if (result.quantity == null || result.quantity! <= 0) {
+      _showMessage('Συμπλήρωσε πλήθος συσκευασιών.');
+      return;
+    }
+    if (result.title.isEmpty) {
+      _showMessage('Συμπλήρωσε είδος συσκευασίας.');
+      return;
+    }
+    await _submitChangeStatus(
+      'deliverAtCustomerHeadquarters',
+      packagingType: _packagingTypeFor(result.title),
+      packagingQuantity: result.quantity,
+      otherPackagingTypeTitle: result.title,
+      vehicleNumber: result.vehicleNumber,
+    );
+  }
+
+  int _packagingTypeFor(String title) {
+    if (_record.packagingType != null && title == _record.packagingLabel) {
+      return _record.packagingType!;
+    }
+    return 6;
+  }
+
+  Future<_PartialDelivery?> _askPackagingDetails({
+    required String title,
+    bool askVehicle = false,
+  }) async {
+    final settings = askVehicle ? await SettingsStore().load() : null;
+    if (!mounted) return null;
+    final vehiclePrefill = _record.vehicleNumber?.trim().isNotEmpty == true
+        ? _record.vehicleNumber!.trim()
+        : (settings?.shouldDisplayPlated == true
+            ? normalizePlate(settings!.identityUserId.trim())
+            : '');
+    final quantityController = TextEditingController(
+      text: _record.packagingQuantity?.toString() ?? '',
+    );
+    final titleController = TextEditingController(text: _record.packagingLabel);
+    final vehicleController = TextEditingController(text: vehiclePrefill);
     final result = await showDialog<_PartialDelivery>(
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Παραλαβή από προμηθευτή'),
+          title: Text(title),
           content: SizedBox(
             width: 280,
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
+                if (askVehicle)
+                  TextField(
+                    controller: vehicleController,
+                    decoration: const InputDecoration(labelText: 'Αριθμός κυκλοφορίας'),
+                  ),
                 TextField(
                   controller: quantityController,
                   keyboardType: TextInputType.number,
@@ -151,6 +235,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                 _PartialDelivery(
                   quantity: int.tryParse(quantityController.text.trim()),
                   title: titleController.text.trim(),
+                  vehicleNumber: vehicleController.text.trim(),
                 ),
               ),
               child: const Text('OK'),
@@ -162,25 +247,10 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       Future<void>.delayed(const Duration(milliseconds: 400), () {
         quantityController.dispose();
         titleController.dispose();
+        vehicleController.dispose();
       });
     });
-    if (result == null || !mounted) return;
-    if (result.quantity == null || result.quantity! <= 0) {
-      _showMessage('Συμπλήρωσε πλήθος συσκευασιών.');
-      return;
-    }
-    if (result.title.isEmpty) {
-      _showMessage('Συμπλήρωσε είδος συσκευασίας.');
-      return;
-    }
-    final startTransfer = await _confirm('Να γίνει και έναρξη διακίνησης με το όχημά σου;');
-    await _submitChangeStatus(
-      'receiveFromSupplier',
-      packagingType: 6,
-      packagingQuantity: result.quantity,
-      otherPackagingTypeTitle: result.title,
-      startTransfer: startTransfer,
-    );
+    return result;
   }
 
   Future<void> _submitChangeStatus(
@@ -188,6 +258,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     int? packagingType,
     int? packagingQuantity,
     String? otherPackagingTypeTitle,
+    String? vehicleNumber,
     bool startTransfer = false,
   }) async {
     setState(() => _busy = true);
@@ -198,6 +269,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
         packagingType: packagingType,
         packagingQuantity: packagingQuantity,
         otherPackagingTypeTitle: otherPackagingTypeTitle,
+        vehicleNumber: vehicleNumber,
         startTransfer: startTransfer,
       );
       _apply(updated, 'Η κατάσταση ενημερώθηκε.');
@@ -280,53 +352,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   }
 
   Future<void> _partial() async {
-    final quantityController = TextEditingController();
-    final titleController = TextEditingController();
-    final result = await showDialog<_PartialDelivery>(
-      context: context,
-      builder: (context) {
-        return AlertDialog(
-          title: const Text('Μερική παράδοση'),
-          content: SizedBox(
-            width: 280,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                TextField(
-                  controller: quantityController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Πόσες συσκευασίες;'),
-                ),
-                TextField(
-                  controller: titleController,
-                  decoration: const InputDecoration(labelText: 'Τίτλος συσκευασίας'),
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Άκυρο'),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(
-                _PartialDelivery(
-                  quantity: int.tryParse(quantityController.text.trim()),
-                  title: titleController.text.trim(),
-                ),
-              ),
-              child: const Text('OK'),
-            ),
-          ],
-        );
-      },
-    ).whenComplete(() {
-      Future<void>.delayed(const Duration(milliseconds: 400), () {
-        quantityController.dispose();
-        titleController.dispose();
-      });
-    });
+    final result = await _askPackagingDetails(title: 'Μερική παράδοση');
     if (result == null || !mounted) return;
     if (result.quantity == null || result.quantity! <= 0) {
       _showMessage('Συμπλήρωσε πλήθος συσκευασιών.');

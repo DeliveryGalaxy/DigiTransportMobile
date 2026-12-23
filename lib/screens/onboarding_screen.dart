@@ -154,7 +154,7 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
       _showMessage(
         _settings.shouldDisplayPlated
             ? 'Συμπλήρωσε πινακίδα και PIN.'
-            : 'Συμπλήρωσε username και PIN.',
+            : 'Συμπλήρωσε Αρ. Κυκλοφορίας και PIN.',
       );
       return;
     }
@@ -341,14 +341,14 @@ class _OnboardingScreenState extends State<OnboardingScreen> {
         ),
         const SizedBox(height: 8),
         Text(
-          plated ? 'Πινακίδα και PIN' : 'Username και PIN',
+          plated ? 'Πινακίδα και PIN' : 'Αρ. Κυκλοφορίας και PIN',
           style: const TextStyle(color: AppColors.navy, fontSize: 22, fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 16),
         TextField(
           controller: _identityController,
           inputFormatters: plated ? const [PlateTextInputFormatter()] : null,
-          decoration: InputDecoration(labelText: plated ? 'Πινακίδα' : 'Username'),
+          decoration: InputDecoration(labelText: plated ? 'Πινακίδα' : 'Αρ. Κυκλοφορίας'),
         ),
         const SizedBox(height: 16),
         TextField(

@@ -223,6 +223,9 @@ void main() {
     String? invoiceMark,
     String? vehicleNumber,
     bool vehicleFromDocument = false,
+    int? packagingType,
+    int? packagingQuantity,
+    String? packagingTitle,
     List<ScanAction> actions = const [],
   }) {
     return ScanRecord(
@@ -234,6 +237,9 @@ void main() {
       invoiceMark: invoiceMark,
       vehicleNumber: vehicleNumber,
       vehicleFromDocument: vehicleFromDocument,
+      packagingType: packagingType,
+      packagingQuantity: packagingQuantity,
+      packagingTitle: packagingTitle,
       actions: actions,
     );
   }
@@ -525,5 +531,47 @@ void main() {
     expect(find.text('Σε διακίνηση'), findsWidgets);
     expect(find.text('IYY1234'), findsOneWidget);
     expect(api.scans.map((record) => record.id), ['saved']);
+  });
+
+  testWidgets('issuer sees delivery actions and prefills packaging from the scan', (
+    tester,
+  ) async {
+    final scan = sampleScan(
+      id: '1',
+      action: QrFlowAction.startRoute,
+      status: DeliveryStatus.registered,
+      vehicleNumber: 'IYY1234',
+      packagingType: 1,
+      packagingQuantity: 4,
+      packagingTitle: 'Παλέτα',
+    );
+    final api = FakeDigiApi(scans: [scan], refreshed: scan)
+      ..nextStatuses = const NextStatusesBy(
+        dgtransport: [
+          ScanAction(id: 'deliverAtHeadquarters', label: 'Παράδοση στην έδρα μου'),
+          ScanAction(
+            id: 'deliverAtCustomerHeadquarters',
+            label: 'Παράδοση στην έδρα πελάτη',
+          ),
+        ],
+      );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanDetailPage(record: scan, api: api),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Παράδοση στην έδρα μου'), findsOneWidget);
+    expect(find.text('Παράδοση στην έδρα πελάτη'), findsOneWidget);
+
+    await tester.tap(find.text('Παράδοση στην έδρα πελάτη'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('IYY1234'), findsWidgets);
+    expect(find.text('4'), findsOneWidget);
+    expect(find.text('Παλέτα'), findsOneWidget);
   });
 }

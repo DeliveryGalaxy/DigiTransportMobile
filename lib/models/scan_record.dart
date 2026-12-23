@@ -100,6 +100,9 @@ class ScanRecord {
     this.vehicleFromDocument = false,
     this.lastAction,
     this.lastMessage,
+    this.packagingType,
+    this.packagingQuantity,
+    this.packagingTitle,
     this.actions = const [],
   });
 
@@ -116,7 +119,24 @@ class ScanRecord {
   final bool vehicleFromDocument;
   final String? lastAction;
   final String? lastMessage;
+  final int? packagingType;
+  final int? packagingQuantity;
+  final String? packagingTitle;
   final List<ScanAction> actions;
+
+  String get packagingLabel {
+    final title = packagingTitle?.trim() ?? '';
+    if (title.isNotEmpty) return title;
+    return switch (packagingType) {
+      1 => 'Παλέτα',
+      2 => 'Κούτα',
+      3 => 'Κιβώτιο',
+      4 => 'Βαρέλι',
+      5 => 'Σάκος',
+      6 => 'Λοιπά',
+      _ => '',
+    };
+  }
 
   String get title {
     if (invoiceMark != null && invoiceMark!.isNotEmpty) {
@@ -137,6 +157,9 @@ class ScanRecord {
     bool? vehicleFromDocument,
     String? lastAction,
     String? lastMessage,
+    int? packagingType,
+    int? packagingQuantity,
+    String? packagingTitle,
     List<ScanAction>? actions,
   }) {
     return ScanRecord(
@@ -153,6 +176,9 @@ class ScanRecord {
       vehicleFromDocument: vehicleFromDocument ?? this.vehicleFromDocument,
       lastAction: lastAction ?? this.lastAction,
       lastMessage: lastMessage ?? this.lastMessage,
+      packagingType: packagingType ?? this.packagingType,
+      packagingQuantity: packagingQuantity ?? this.packagingQuantity,
+      packagingTitle: packagingTitle ?? this.packagingTitle,
       actions: actions ?? this.actions,
     );
   }
@@ -172,6 +198,9 @@ class ScanRecord {
       'vehicleFromDocument': vehicleFromDocument,
       'lastAction': lastAction,
       'lastMessage': lastMessage,
+      'packagingType': packagingType,
+      'packagingQuantity': packagingQuantity,
+      'packagingTitle': packagingTitle,
     };
   }
 
@@ -197,12 +226,21 @@ class ScanRecord {
       vehicleFromDocument: json['vehicleFromDocument'] == true,
       lastAction: json['lastAction'] as String?,
       lastMessage: json['lastMessage'] as String?,
+      packagingType: _asInt(json['packagingType']),
+      packagingQuantity: _asInt(json['packagingQuantity']),
+      packagingTitle: json['packagingTitle'] as String?,
       actions: (json['actions'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
           .map(ScanAction.fromJson)
           .toList(),
     );
   }
+}
+
+int? _asInt(dynamic value) {
+  if (value is int) return value;
+  if (value is num) return value.toInt();
+  return int.tryParse('$value');
 }
 
 String formatLocalDateTime(DateTime value) {
