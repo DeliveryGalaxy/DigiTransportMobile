@@ -1,15 +1,51 @@
 import 'delivery.dart';
 
 class ScanAction {
-  const ScanAction({required this.id, required this.label});
+  const ScanAction({
+    required this.id,
+    required this.label,
+    this.status,
+    this.canStartTransfer = false,
+  });
 
   final String id;
   final String label;
+  final String? status;
+  final bool canStartTransfer;
 
   factory ScanAction.fromJson(Map<String, dynamic> json) {
     return ScanAction(
       id: json['id'] as String? ?? '',
       label: json['label'] as String? ?? '',
+      status: json['status'] as String?,
+      canStartTransfer: json['canStartTransfer'] == true,
+    );
+  }
+}
+
+class NextStatusesBy {
+  const NextStatusesBy({
+    this.dgtransport = const [],
+    this.aade = const [],
+    this.rest = const [],
+  });
+
+  final List<ScanAction> dgtransport;
+  final List<ScanAction> aade;
+  final List<ScanAction> rest;
+
+  factory NextStatusesBy.fromJson(Map<String, dynamic>? json) {
+    List<ScanAction> read(String key) {
+      return (json?[key] as List<dynamic>? ?? [])
+          .whereType<Map>()
+          .map((item) => ScanAction.fromJson(Map<String, dynamic>.from(item)))
+          .toList();
+    }
+
+    return NextStatusesBy(
+      dgtransport: read('dgtransport'),
+      aade: read('aade'),
+      rest: read('rest'),
     );
   }
 }

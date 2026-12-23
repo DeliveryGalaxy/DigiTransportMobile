@@ -273,6 +273,9 @@ void main() {
 
     expect(find.text(qrUrl), findsNothing);
     expect(find.text('Εκδόθηκε'), findsWidgets);
+    expect(find.text('Περισσότερες επιλογές'), findsOneWidget);
+    await tester.tap(find.text('Περισσότερες επιλογές'));
+    await tester.pump();
     expect(find.text('Έναρξη διακίνησης'), findsOneWidget);
     expect(find.text('ΜΑΡΚ 111111111111111'), findsOneWidget);
   });
@@ -339,6 +342,8 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
+    await tester.tap(find.text('Περισσότερες επιλογές'));
+    await tester.pump();
     await tester.tap(find.text('Έναρξη διακίνησης'));
     await tester.pumpAndSettle();
 
@@ -350,7 +355,8 @@ void main() {
     );
 
     await tester.tap(find.text('OK'));
-    await tester.pumpAndSettle();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
 
     expect(api.lastTransferVehicle, 'IKE1234');
   });
@@ -443,7 +449,42 @@ void main() {
     expect(find.text('Σε διακίνηση'), findsWidgets);
     expect(find.text('IYY1234'), findsOneWidget);
     expect(find.text('Έναρξη διακίνησης'), findsNothing);
+    await tester.tap(find.text('Περισσότερες επιλογές'));
+    await tester.pump();
     expect(find.text('Μεταφόρτωση'), findsOneWidget);
+  });
+
+  testWidgets('scan detail shows DigiTransport steps before AADE options', (
+    tester,
+  ) async {
+    final scan = sampleScan(
+      id: '1',
+      action: QrFlowAction.receive,
+      status: DeliveryStatus.inTransit,
+    );
+    final api = FakeDigiApi(scans: [scan], refreshed: scan)
+      ..nextStatuses = const NextStatusesBy(
+        dgtransport: [
+          ScanAction(id: 'receiveAtHeadquarters', label: 'Παραλαβή στην έδρα'),
+        ],
+        aade: [
+          ScanAction(id: 'outcomeFull', label: 'Πλήρης παράδοση'),
+        ],
+      );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanDetailPage(record: scan, api: api),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Παραλαβή στην έδρα'), findsOneWidget);
+    expect(find.text('Πλήρης παράδοση'), findsNothing);
+    await tester.tap(find.text('Περισσότερες επιλογές'));
+    await tester.pump();
+    expect(find.text('Πλήρης παράδοση'), findsOneWidget);
   });
 
   testWidgets('scanning a known MARK opens the saved card instead of the flow', (

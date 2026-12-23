@@ -15,7 +15,9 @@ class FakeDigiApi extends DigiApi {
   OpenScanResult? openResult;
   ScanRecord? refreshed;
   CompanyDetails? company;
+  NextStatusesBy? nextStatuses;
   String? lastTransferVehicle;
+  String? lastChangeStatusAction;
 
   @override
   Future<CompanyDetails> lookupCompany(String afm) async {
@@ -35,6 +37,28 @@ class FakeDigiApi extends DigiApi {
 
   @override
   Future<ScanRecord> refreshScan(String id) async {
+    return refreshed ?? scans.firstWhere((scan) => scan.id == id);
+  }
+
+  @override
+  Future<NextStatusesBy> getNextStatuses(String id) async {
+    if (nextStatuses != null) {
+      return nextStatuses!;
+    }
+    final scan = refreshed ?? scans.firstWhere((item) => item.id == id);
+    return NextStatusesBy(aade: scan.actions);
+  }
+
+  @override
+  Future<ScanRecord> changeStatus({
+    required String id,
+    required String action,
+    int? packagingType,
+    int? packagingQuantity,
+    String? otherPackagingTypeTitle,
+    bool startTransfer = false,
+  }) async {
+    lastChangeStatusAction = action;
     return refreshed ?? scans.firstWhere((scan) => scan.id == id);
   }
 

@@ -39,6 +39,8 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   bool _busy = false;
   bool _loadingStatus = true;
   bool _loadingHistory = true;
+  bool _showMoreOptions = false;
+  NextStatusesBy _nextStatuses = const NextStatusesBy();
   List<DeliveryEvent> _events = [];
   String? _historyError;
 
@@ -53,9 +55,16 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   Future<void> _refresh() async {
     try {
       final updated = await widget.api.refreshScan(_record.id);
+      NextStatusesBy next;
+      try {
+        next = await widget.api.getNextStatuses(_record.id);
+      } on DigiApiException {
+        next = NextStatusesBy(aade: updated.actions);
+      }
       if (!mounted) return;
       setState(() {
         _record = updated;
+        _nextStatuses = next;
         _loadingStatus = false;
       });
       widget.onChanged?.call();
@@ -84,6 +93,12 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
 
   Future<void> _onAction(ScanAction action) async {
     switch (action.id) {
+      case 'receiveAtHeadquarters':
+        if (await _confirm('Να δηλωθεί παραλαβή στην έδρα;')) {
+          await _submitChangeStatus(action.id);
+        }
+      case 'receiveFromSupplier':
+        await _receiveFromSupplier();
       case 'registerTransfer':
         await _transfer(action.label);
       case 'outcomeFull':
@@ -98,6 +113,96 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
         await _partial();
       case 'reject':
         await _reject();
+    }
+  }
+
+  Future<void> _receiveFromSupplier() async {
+    final quantityController = TextEditingController();
+    final titleController = TextEditingController();
+    final result = await showDialog<_PartialDelivery>(
+      context: context,
+      builder: (context) {
+        return AlertDialog(
+          title: const Text('Παραλαβή από προμηθευτή'),
+          content: SizedBox(
+            width: 280,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextField(
+                  controller: quantityController,
+                  keyboardType: TextInputType.number,
+                  decoration: const InputDecoration(labelText: 'Πόσες συσκευασίες;'),
+                ),
+                TextField(
+                  controller: titleController,
+                  decoration: const InputDecoration(labelText: 'Είδος συσκευασίας'),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Άκυρο'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(
+                _PartialDelivery(
+                  quantity: int.tryParse(quantityController.text.trim()),
+                  title: titleController.text.trim(),
+                ),
+              ),
+              child: const Text('OK'),
+            ),
+          ],
+        );
+      },
+    ).whenComplete(() {
+      Future<void>.delayed(const Duration(milliseconds: 400), () {
+        quantityController.dispose();
+        titleController.dispose();
+      });
+    });
+    if (result == null || !mounted) return;
+    if (result.quantity == null || result.quantity! <= 0) {
+      _showMessage('Συμπλήρωσε πλήθος συσκευασιών.');
+      return;
+    }
+    if (result.title.isEmpty) {
+      _showMessage('Συμπλήρωσε είδος συσκευασίας.');
+      return;
+    }
+    final startTransfer = await _confirm('Να γίνει και έναρξη διακίνησης με το όχημά σου;');
+    await _submitChangeStatus(
+      'receiveFromSupplier',
+      packagingType: 6,
+      packagingQuantity: result.quantity,
+      otherPackagingTypeTitle: result.title,
+      startTransfer: startTransfer,
+    );
+  }
+
+  Future<void> _submitChangeStatus(
+    String action, {
+    int? packagingType,
+    int? packagingQuantity,
+    String? otherPackagingTypeTitle,
+    bool startTransfer = false,
+  }) async {
+    setState(() => _busy = true);
+    try {
+      final updated = await widget.api.changeStatus(
+        id: _record.id,
+        action: action,
+        packagingType: packagingType,
+        packagingQuantity: packagingQuantity,
+        otherPackagingTypeTitle: otherPackagingTypeTitle,
+        startTransfer: startTransfer,
+      );
+      _apply(updated, 'Η κατάσταση ενημερώθηκε.');
+    } on DigiApiException catch (error) {
+      _fail(error.message);
     }
   }
 
@@ -375,7 +480,8 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   @override
   Widget build(BuildContext context) {
     final record = _record;
-    final actions = record.actions;
+    final actions = _nextStatuses.dgtransport;
+    final aadeActions = _nextStatuses.aade;
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(
@@ -426,12 +532,12 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (actions.isEmpty)
+          else if (actions.isEmpty && aadeActions.isEmpty)
             const Text(
               'Δεν υπάρχει κάτι να δηλώσεις τώρα.',
               style: TextStyle(color: AppColors.muted, fontSize: 16),
             )
-          else
+          else ...[
             for (var index = 0; index < actions.length; index++) ...[
               SizedBox(
                 width: double.infinity,
@@ -447,6 +553,33 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
               ),
               const SizedBox(height: 8),
             ],
+            if (aadeActions.isNotEmpty)
+              Align(
+                alignment: Alignment.centerLeft,
+                child: TextButton(
+                  onPressed: () => setState(() => _showMoreOptions = !_showMoreOptions),
+                  child: Text(
+                    _showMoreOptions ? 'Λιγότερες επιλογές' : 'Περισσότερες επιλογές',
+                    style: const TextStyle(
+                      color: AppColors.muted,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            if (_showMoreOptions)
+              for (final action in aadeActions) ...[
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton(
+                    onPressed: () => _onAction(action),
+                    child: Text(action.label),
+                  ),
+                ),
+                const SizedBox(height: 8),
+              ],
+          ],
           const SizedBox(height: 20),
           const Text(
             'QR για άλλον',

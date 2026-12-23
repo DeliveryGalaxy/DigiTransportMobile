@@ -134,6 +134,33 @@ class DigiApi {
     return ScanRecord.fromJson(Map<String, dynamic>.from(body['scan'] as Map));
   }
 
+  Future<NextStatusesBy> getNextStatuses(String id) async {
+    final body = await _send('GET', '/scans/$id/nextStatuses');
+    return NextStatusesBy.fromJson(
+      body['nextStatusesBy'] is Map
+          ? Map<String, dynamic>.from(body['nextStatusesBy'] as Map)
+          : null,
+    );
+  }
+
+  Future<ScanRecord> changeStatus({
+    required String id,
+    required String action,
+    int? packagingType,
+    int? packagingQuantity,
+    String? otherPackagingTypeTitle,
+    bool startTransfer = false,
+  }) async {
+    final body = await _send('POST', '/scans/$id/changeStatus', body: {
+      'action': action,
+      'packagingType': packagingType,
+      'packagingQuantity': packagingQuantity,
+      'otherPackagingTypeTitle': otherPackagingTypeTitle,
+      'startTransfer': startTransfer,
+    });
+    return _scanFromSubmit(body);
+  }
+
   Future<List<DeliveryEvent>> history(String id) async {
     final body = await _send('GET', '/scans/$id/history');
     final events = body['events'] as List<dynamic>? ?? [];
