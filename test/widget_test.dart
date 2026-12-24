@@ -226,6 +226,7 @@ void main() {
     int? packagingType,
     int? packagingQuantity,
     String? packagingTitle,
+    String? carrierAfm,
     List<ScanAction> actions = const [],
   }) {
     return ScanRecord(
@@ -236,6 +237,7 @@ void main() {
       status: status,
       invoiceMark: invoiceMark,
       vehicleNumber: vehicleNumber,
+      carrierAfm: carrierAfm,
       vehicleFromDocument: vehicleFromDocument,
       packagingType: packagingType,
       packagingQuantity: packagingQuantity,
@@ -615,5 +617,34 @@ void main() {
     expect(find.text('IYY1234'), findsWidgets);
     expect(find.text('4'), findsOneWidget);
     expect(find.text('Παλέτα'), findsOneWidget);
+  });
+
+  testWidgets('matching carrier AFM can start the route', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      SettingsStore.companyAfmKey: '900000001',
+      SettingsStore.isMetaforikiKey: false,
+      SettingsStore.isContainerKey: false,
+    });
+    final scan = sampleScan(
+      id: '1',
+      action: QrFlowAction.startRoute,
+      status: DeliveryStatus.registered,
+      invoiceMark: '111',
+      carrierAfm: '900000001',
+    );
+    final api = FakeDigiApi(scans: [scan], refreshed: scan)
+      ..nextStatuses = const NextStatusesBy();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanDetailPage(record: scan, api: api),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.text('Περισσότερες επιλογές'));
+    await tester.pump();
+    expect(find.text('Έναρξη διακίνησης'), findsOneWidget);
   });
 }

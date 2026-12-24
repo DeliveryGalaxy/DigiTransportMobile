@@ -103,6 +103,8 @@ class ScanRecord {
     this.packagingType,
     this.packagingQuantity,
     this.packagingTitle,
+    this.carrierAfm,
+    this.carrierName,
     this.actions = const [],
   });
 
@@ -122,6 +124,8 @@ class ScanRecord {
   final int? packagingType;
   final int? packagingQuantity;
   final String? packagingTitle;
+  final String? carrierAfm;
+  final String? carrierName;
   final List<ScanAction> actions;
 
   String get packagingLabel {
@@ -160,6 +164,8 @@ class ScanRecord {
     int? packagingType,
     int? packagingQuantity,
     String? packagingTitle,
+    String? carrierAfm,
+    String? carrierName,
     List<ScanAction>? actions,
   }) {
     return ScanRecord(
@@ -179,6 +185,8 @@ class ScanRecord {
       packagingType: packagingType ?? this.packagingType,
       packagingQuantity: packagingQuantity ?? this.packagingQuantity,
       packagingTitle: packagingTitle ?? this.packagingTitle,
+      carrierAfm: carrierAfm ?? this.carrierAfm,
+      carrierName: carrierName ?? this.carrierName,
       actions: actions ?? this.actions,
     );
   }
@@ -201,6 +209,8 @@ class ScanRecord {
       'packagingType': packagingType,
       'packagingQuantity': packagingQuantity,
       'packagingTitle': packagingTitle,
+      'carrierAfm': carrierAfm,
+      'carrierName': carrierName,
     };
   }
 
@@ -229,6 +239,8 @@ class ScanRecord {
       packagingType: _asInt(json['packagingType']),
       packagingQuantity: _asInt(json['packagingQuantity']),
       packagingTitle: json['packagingTitle'] as String?,
+      carrierAfm: json['carrierAfm'] as String?,
+      carrierName: json['carrierName'] as String?,
       actions: (json['actions'] as List<dynamic>? ?? [])
           .whereType<Map<String, dynamic>>()
           .map(ScanAction.fromJson)

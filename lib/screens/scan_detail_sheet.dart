@@ -3,6 +3,7 @@ import 'package:qr_flutter/qr_flutter.dart';
 
 import '../models/delivery.dart';
 import '../models/scan_record.dart';
+import '../services/carrier_match.dart';
 import '../services/digi_api.dart';
 import '../services/plate_text.dart';
 import '../services/settings_store.dart';
@@ -66,6 +67,16 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       } on DigiApiException {
         next = NextStatusesBy(aade: updated.actions);
       }
+      final settings = await SettingsStore().load();
+      next = withCarrierRouteActions(
+        next,
+        actsAsCarrier: canActAsCarrier(
+          plated: settings.shouldDisplayPlated,
+          companyAfm: settings.companyAfm,
+          carrierAfm: updated.carrierAfm,
+        ),
+        status: updated.status,
+      );
       if (!mounted) return;
       setState(() {
         _record = updated;
