@@ -27,6 +27,7 @@ bool canActAsCarrier({
 
 List<ScanAction> carrierActionsFor(DeliveryStatus status) {
   switch (status) {
+    case DeliveryStatus.unknown:
     case DeliveryStatus.registered:
       return const [
         ScanAction(id: 'registerTransfer', label: 'Έναρξη διακίνησης'),

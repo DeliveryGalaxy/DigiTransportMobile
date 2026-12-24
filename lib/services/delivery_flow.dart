@@ -26,7 +26,7 @@ class DeliveryFlowPlan {
   }) {
     if (action == QrFlowAction.startRoute) {
       return switch (status) {
-        DeliveryStatus.registered => const DeliveryFlowPlan(
+        DeliveryStatus.unknown || DeliveryStatus.registered => const DeliveryFlowPlan(
           canAdvance: true,
           advanceLabel: 'Έναρξη διακίνησης',
           cancelLabel: 'Ακύρωση',

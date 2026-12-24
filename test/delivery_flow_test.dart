@@ -14,6 +14,13 @@ void main() {
     expect(
       DeliveryFlowPlan.forAction(
         action: QrFlowAction.startRoute,
+        status: DeliveryStatus.unknown,
+      ).advanceLabel,
+      'Έναρξη διακίνησης',
+    );
+    expect(
+      DeliveryFlowPlan.forAction(
+        action: QrFlowAction.startRoute,
         status: DeliveryStatus.inTransit,
       ).advanceLabel,
       'Μεταφόρτωση',

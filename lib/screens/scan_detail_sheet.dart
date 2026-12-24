@@ -517,8 +517,10 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   @override
   Widget build(BuildContext context) {
     final record = _record;
-    final actions = _nextStatuses.dgtransport;
+    final dgtransportActions = _nextStatuses.dgtransport;
     final aadeActions = _nextStatuses.aade;
+    final actions = dgtransportActions.isNotEmpty ? dgtransportActions : aadeActions;
+    final extraAadeActions = dgtransportActions.isNotEmpty ? aadeActions : const <ScanAction>[];
     return Scaffold(
       backgroundColor: AppColors.cream,
       appBar: AppBar(
@@ -569,7 +571,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
               padding: EdgeInsets.symmetric(vertical: 12),
               child: Center(child: CircularProgressIndicator()),
             )
-          else if (actions.isEmpty && aadeActions.isEmpty)
+          else if (actions.isEmpty && extraAadeActions.isEmpty)
             const Text(
               'Δεν υπάρχει κάτι να δηλώσεις τώρα.',
               style: TextStyle(color: AppColors.muted, fontSize: 16),
@@ -590,7 +592,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
               ),
               const SizedBox(height: 8),
             ],
-            if (aadeActions.isNotEmpty)
+            if (extraAadeActions.isNotEmpty)
               Align(
                 alignment: Alignment.centerLeft,
                 child: TextButton(
@@ -606,7 +608,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                 ),
               ),
             if (_showMoreOptions)
-              for (final action in aadeActions) ...[
+              for (final action in extraAadeActions) ...[
                 SizedBox(
                   width: double.infinity,
                   child: OutlinedButton(

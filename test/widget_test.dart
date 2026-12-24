@@ -281,9 +281,6 @@ void main() {
 
     expect(find.text(qrUrl), findsNothing);
     expect(find.text('Εκδόθηκε'), findsWidgets);
-    expect(find.text('Περισσότερες επιλογές'), findsOneWidget);
-    await tester.tap(find.text('Περισσότερες επιλογές'));
-    await tester.pump();
     expect(find.text('Έναρξη διακίνησης'), findsOneWidget);
     expect(find.text('ΜΑΡΚ 111111111111111'), findsOneWidget);
   });
@@ -350,8 +347,6 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.text('Περισσότερες επιλογές'));
-    await tester.pump();
     await tester.tap(find.text('Έναρξη διακίνησης'));
     await tester.pumpAndSettle();
 
@@ -457,8 +452,6 @@ void main() {
     expect(find.text('Σε διακίνηση'), findsWidgets);
     expect(find.text('IYY1234'), findsOneWidget);
     expect(find.text('Έναρξη διακίνησης'), findsNothing);
-    await tester.tap(find.text('Περισσότερες επιλογές'));
-    await tester.pump();
     expect(find.text('Μεταφόρτωση'), findsOneWidget);
   });
 
@@ -643,8 +636,33 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    await tester.tap(find.text('Περισσότερες επιλογές'));
+    expect(find.text('Έναρξη διακίνησης'), findsOneWidget);
+  });
+
+  testWidgets('unknown status still offers carrier start', (tester) async {
+    SharedPreferences.setMockInitialValues({
+      SettingsStore.companyAfmKey: '900000001',
+      SettingsStore.isMetaforikiKey: true,
+    });
+    final scan = sampleScan(
+      id: '1',
+      action: QrFlowAction.startRoute,
+      status: DeliveryStatus.unknown,
+      invoiceMark: '400016495975360',
+      carrierAfm: '900000001',
+    );
+    final api = FakeDigiApi(scans: [scan], refreshed: scan)
+      ..nextStatuses = const NextStatusesBy();
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanDetailPage(record: scan, api: api),
+      ),
+    );
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Άγνωστη κατάσταση'), findsWidgets);
     expect(find.text('Έναρξη διακίνησης'), findsOneWidget);
   });
 }

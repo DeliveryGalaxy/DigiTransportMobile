@@ -37,5 +37,13 @@ void main() {
     );
     expect(next.aade.single.id, 'registerTransfer');
     expect(next.aade.single.label, 'Έναρξη διακίνησης');
+
+    final unknown = withCarrierRouteActions(
+      const NextStatusesBy(),
+      actsAsCarrier: true,
+      status: DeliveryStatus.unknown,
+    );
+    expect(unknown.aade.single.id, 'registerTransfer');
+    expect(unknown.aade.single.label, 'Έναρξη διακίνησης');
   });
 }
