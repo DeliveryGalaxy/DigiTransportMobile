@@ -570,7 +570,7 @@ void main() {
     expect(api.scans.map((record) => record.id), ['saved']);
   });
 
-  testWidgets('issuer sees delivery actions and prefills packaging from the scan', (
+  testWidgets('issuer sees customer start and asks only for the plate', (
     tester,
   ) async {
     final scan = sampleScan(
@@ -585,10 +585,9 @@ void main() {
     final api = FakeDigiApi(scans: [scan], refreshed: scan)
       ..nextStatuses = const NextStatusesBy(
         dgtransport: [
-          ScanAction(id: 'deliverAtHeadquarters', label: 'Παράδοση στην έδρα μου'),
           ScanAction(
-            id: 'deliverAtCustomerHeadquarters',
-            label: 'Παράδοση στην έδρα πελάτη',
+            id: 'startCustomerDelivery',
+            label: 'Παράδοση στον πελάτη\nΈναρξη',
           ),
         ],
       );
@@ -601,15 +600,47 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 50));
 
-    expect(find.text('Παράδοση στην έδρα μου'), findsOneWidget);
-    expect(find.text('Παράδοση στην έδρα πελάτη'), findsOneWidget);
+    expect(find.text('Παράδοση στην έδρα μου'), findsNothing);
+    expect(find.text('Παράδοση στον πελάτη\nΈναρξη'), findsOneWidget);
 
-    await tester.tap(find.text('Παράδοση στην έδρα πελάτη'));
+    await tester.tap(find.text('Παράδοση στον πελάτη\nΈναρξη'));
     await tester.pumpAndSettle();
 
     expect(find.text('IYY1234'), findsWidgets);
-    expect(find.text('4'), findsOneWidget);
-    expect(find.text('Παλέτα'), findsOneWidget);
+    expect(find.text('Πόσες συσκευασίες;'), findsNothing);
+    expect(find.text('Είδος συσκευασίας'), findsNothing);
+  });
+
+  testWidgets('issuer delivery after start does not ask packaging', (tester) async {
+    final scan = sampleScan(
+      id: '1',
+      action: QrFlowAction.startRoute,
+      status: DeliveryStatus.inTransit,
+      vehicleNumber: 'IYY1234',
+    );
+    final api = FakeDigiApi(scans: [scan], refreshed: scan)
+      ..nextStatuses = const NextStatusesBy(
+        dgtransport: [
+          ScanAction(
+            id: 'deliverToCustomer',
+            label: 'Παράδοση στον πελάτη\nΠαράδοση',
+          ),
+        ],
+      );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanDetailPage(record: scan, api: api),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    await tester.tap(find.text('Παράδοση στον πελάτη\nΠαράδοση'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Να δηλωθεί παράδοση στον πελάτη;'), findsOneWidget);
+    expect(find.text('Πόσες συσκευασίες;'), findsNothing);
   });
 
   testWidgets('matching carrier AFM can start the route', (tester) async {

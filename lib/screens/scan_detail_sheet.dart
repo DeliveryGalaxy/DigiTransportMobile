@@ -113,14 +113,12 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
         if (await _confirm('Να δηλωθεί παραλαβή στην έδρα;')) {
           await _submitChangeStatus(action.id);
         }
-      case 'deliverAtHeadquarters':
-        if (await _confirm('Να δηλωθεί παράδοση στην έδρα μου;')) {
-          await _submitChangeStatus(action.id);
-        }
       case 'receiveFromSupplier':
         await _receiveFromSupplier();
-      case 'deliverAtCustomerHeadquarters':
-        await _deliverAtCustomerHeadquarters();
+      case 'startCustomerDelivery':
+        await _startCustomerDelivery();
+      case 'deliverToCustomer':
+        await _deliverToCustomer(action);
       case 'registerTransfer':
         await _transfer(action.label);
       case 'outcomeFull':
@@ -159,16 +157,32 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     );
   }
 
-  Future<void> _deliverAtCustomerHeadquarters() async {
+  Future<void> _startCustomerDelivery() async {
     final result = await _askPackagingDetails(
-      title: 'Παράδοση στην έδρα πελάτη',
+      title: 'Παράδοση στον πελάτη',
       askVehicle: true,
+      askPackaging: false,
     );
     if (result == null || !mounted) return;
     if (result.vehicleNumber.isEmpty) {
       _showMessage('Συμπλήρωσε αριθμό κυκλοφορίας.');
       return;
     }
+    await _submitChangeStatus(
+      'startCustomerDelivery',
+      vehicleNumber: result.vehicleNumber,
+    );
+  }
+
+  Future<void> _deliverToCustomer(ScanAction action) async {
+    if (!action.requiresPackaging) {
+      if (await _confirm('Να δηλωθεί παράδοση στον πελάτη;')) {
+        await _submitChangeStatus('deliverToCustomer');
+      }
+      return;
+    }
+    final result = await _askPackagingDetails(title: 'Παράδοση στον πελάτη');
+    if (result == null || !mounted) return;
     if (result.quantity == null || result.quantity! <= 0) {
       _showMessage('Συμπλήρωσε πλήθος συσκευασιών.');
       return;
@@ -178,11 +192,10 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
       return;
     }
     await _submitChangeStatus(
-      'deliverAtCustomerHeadquarters',
+      'deliverToCustomer',
       packagingType: _packagingTypeFor(result.title),
       packagingQuantity: result.quantity,
       otherPackagingTypeTitle: result.title,
-      vehicleNumber: result.vehicleNumber,
     );
   }
 
@@ -196,13 +209,14 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
   Future<_PartialDelivery?> _askPackagingDetails({
     required String title,
     bool askVehicle = false,
+    bool askPackaging = true,
   }) async {
     final settings = askVehicle ? await SettingsStore().load() : null;
     if (!mounted) return null;
     final vehiclePrefill = _record.vehicleNumber?.trim().isNotEmpty == true
         ? _record.vehicleNumber!.trim()
-        : (settings?.shouldDisplayPlated == true
-            ? normalizePlate(settings!.identityUserId.trim())
+        : (settings != null && settings.identityUserId.trim().isNotEmpty
+            ? normalizePlate(settings.identityUserId.trim())
             : '');
     final quantityController = TextEditingController(
       text: _record.packagingQuantity?.toString() ?? '',
@@ -224,15 +238,17 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
                     controller: vehicleController,
                     decoration: const InputDecoration(labelText: 'Αριθμός κυκλοφορίας'),
                   ),
-                TextField(
-                  controller: quantityController,
-                  keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(labelText: 'Πόσες συσκευασίες;'),
-                ),
-                TextField(
-                  controller: titleController,
-                  decoration: const InputDecoration(labelText: 'Είδος συσκευασίας'),
-                ),
+                if (askPackaging) ...[
+                  TextField(
+                    controller: quantityController,
+                    keyboardType: TextInputType.number,
+                    decoration: const InputDecoration(labelText: 'Πόσες συσκευασίες;'),
+                  ),
+                  TextField(
+                    controller: titleController,
+                    decoration: const InputDecoration(labelText: 'Είδος συσκευασίας'),
+                  ),
+                ],
               ],
             ),
           ),
@@ -514,6 +530,41 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
     );
   }
 
+  bool _isCustomerDeliveryAction(ScanAction action) {
+    return action.id == 'startCustomerDelivery' || action.id == 'deliverToCustomer';
+  }
+
+  Widget _actionButton({
+    required ScanAction action,
+    required bool filled,
+  }) {
+    final large = _isCustomerDeliveryAction(action);
+    final label = Text(
+      action.label,
+      textAlign: TextAlign.center,
+    );
+    final style = large
+        ? const ButtonStyle(
+            minimumSize: WidgetStatePropertyAll(Size.fromHeight(76)),
+            textStyle: WidgetStatePropertyAll(
+              TextStyle(fontSize: 18, fontWeight: FontWeight.w800, height: 1.25),
+            ),
+          )
+        : null;
+    if (filled) {
+      return FilledButton(
+        onPressed: () => _onAction(action),
+        style: style,
+        child: label,
+      );
+    }
+    return OutlinedButton(
+      onPressed: () => _onAction(action),
+      style: style,
+      child: label,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final record = _record;
@@ -580,15 +631,10 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
             for (var index = 0; index < actions.length; index++) ...[
               SizedBox(
                 width: double.infinity,
-                child: index == 0
-                    ? FilledButton(
-                        onPressed: () => _onAction(actions[index]),
-                        child: Text(actions[index].label),
-                      )
-                    : OutlinedButton(
-                        onPressed: () => _onAction(actions[index]),
-                        child: Text(actions[index].label),
-                      ),
+                child: _actionButton(
+                  action: actions[index],
+                  filled: index == 0,
+                ),
               ),
               const SizedBox(height: 8),
             ],
@@ -611,10 +657,7 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
               for (final action in extraAadeActions) ...[
                 SizedBox(
                   width: double.infinity,
-                  child: OutlinedButton(
-                    onPressed: () => _onAction(action),
-                    child: Text(action.label),
-                  ),
+                  child: _actionButton(action: action, filled: false),
                 ),
                 const SizedBox(height: 8),
               ],

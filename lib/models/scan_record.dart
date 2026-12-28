@@ -6,12 +6,14 @@ class ScanAction {
     required this.label,
     this.status,
     this.canStartTransfer = false,
+    this.requiresPackaging = false,
   });
 
   final String id;
   final String label;
   final String? status;
   final bool canStartTransfer;
+  final bool requiresPackaging;
 
   factory ScanAction.fromJson(Map<String, dynamic> json) {
     return ScanAction(
@@ -19,6 +21,7 @@ class ScanAction {
       label: json['label'] as String? ?? '',
       status: json['status'] as String?,
       canStartTransfer: json['canStartTransfer'] == true,
+      requiresPackaging: json['requiresPackaging'] == true,
     );
   }
 }
