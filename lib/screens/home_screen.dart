@@ -186,7 +186,7 @@ class _HomeScreenState extends State<HomeScreen> {
     if (next == null || !mounted) {
       return;
     }
-    setState(() => _profile = next);
+    await _load();
   }
 
   void _showMessage(String message) {
