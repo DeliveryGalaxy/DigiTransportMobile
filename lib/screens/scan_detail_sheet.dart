@@ -68,15 +68,19 @@ class _ScanDetailPageState extends State<ScanDetailPage> {
         next = NextStatusesBy(aade: updated.actions);
       }
       final settings = await SettingsStore().load();
-      next = withCarrierRouteActions(
-        next,
-        actsAsCarrier: canActAsCarrier(
-          plated: settings.shouldDisplayPlated,
-          companyAfm: settings.companyAfm,
-          carrierAfm: updated.carrierAfm,
-        ),
-        status: updated.status,
-      );
+      if (updated.status == DeliveryStatus.completed) {
+        next = const NextStatusesBy();
+      } else {
+        next = withCarrierRouteActions(
+          next,
+          actsAsCarrier: canActAsCarrier(
+            plated: settings.shouldDisplayPlated,
+            companyAfm: settings.companyAfm,
+            carrierAfm: updated.carrierAfm,
+          ),
+          status: updated.status,
+        );
+      }
       if (!mounted) return;
       setState(() {
         _record = updated;

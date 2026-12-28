@@ -670,6 +670,41 @@ void main() {
     expect(find.text('Έναρξη διακίνησης'), findsOneWidget);
   });
 
+  testWidgets('completed notes show no actions', (tester) async {
+    final scan = sampleScan(
+      id: '1',
+      action: QrFlowAction.startRoute,
+      status: DeliveryStatus.completed,
+      invoiceMark: '111',
+    );
+    final api = FakeDigiApi(scans: [scan], refreshed: scan)
+      ..nextStatuses = const NextStatusesBy(
+        dgtransport: [
+          ScanAction(
+            id: 'deliverToCustomer',
+            label: 'Παράδοση στον πελάτη\nΠαράδοση',
+          ),
+        ],
+        aade: [
+          ScanAction(id: 'outcomeFull', label: 'Πλήρης παράδοση'),
+        ],
+      );
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: ScanDetailPage(record: scan, api: api),
+      ),
+    );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+
+    expect(find.text('Ολοκληρώθηκε'), findsWidgets);
+    expect(find.text('Παράδοση στον πελάτη\nΠαράδοση'), findsNothing);
+    expect(find.text('Πλήρης παράδοση'), findsNothing);
+    expect(find.text('Περισσότερες επιλογές'), findsNothing);
+    expect(find.text('Δεν υπάρχει κάτι να δηλώσεις τώρα.'), findsOneWidget);
+  });
+
   testWidgets('unknown status still offers carrier start', (tester) async {
     SharedPreferences.setMockInitialValues({
       SettingsStore.companyAfmKey: '900000001',
